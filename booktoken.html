@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Book Appointment Token</title>
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+
+  <div class="navbar">
+    <h1>Hospital Token System</h1>
+    <a href="patient.html">Back to Dashboard</a>
+  </div>
+
+  <div class="card">
+    <h2>Book Appointment Token</h2>
+    <p class="subtitle">Select a department and appointment date to generate your token and timing</p>
+
+    <form id="bookTokenForm">
+      <div class="form-group">
+        <label>Select Department</label>
+        <select id="departmentSelect" onchange="updateDoctorByDepartment()" required>
+          <option value="Cardiology" data-doc-id="1" data-doc-name="Dr. Shravya">Cardiology</option>
+          <option value="Neurology" data-doc-id="2" data-doc-name="Dr. Sinchana">Neurology</option>
+          <option value="Orthopedics Specialist" data-doc-id="3" data-doc-name="Dr. Prathiksha">Orthopedics Specialist</option>
+          <option value="General Medicine Specialist" data-doc-id="4" data-doc-name="Dr. Anjali">General Medicine</option>
+          <option value="Pediatrics" data-doc-id="5" data-doc-name="Dr. Shravya">Pediatrics</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Assigned Doctor</label>
+        <input type="text" id="doctorNameDisplay" value="Dr. Shravya" readonly style="background: #f1f5f9; cursor: not-allowed;">
+        <input type="hidden" id="doctorId" value="1">
+      </div>
+
+      <div class="form-group">
+        <label>Appointment Date</label>
+        <input type="date" id="appointmentDate" required>
+      </div>
+
+      <div class="form-group">
+        <label>OPD Consultation Hours</label>
+        <input type="text" value="09:00 AM onwards (15 mins per token)" readonly style="background: #f1f5f9; cursor: not-allowed;">
+      </div>
+
+      <button type="submit" class="btn">Generate Token</button>
+    </form>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:8080/api";
+
+    // Automatically select the doctor when department changes
+    function updateDoctorByDepartment() {
+      const deptSelect = document.getElementById("departmentSelect");
+      const selectedOption = deptSelect.options[deptSelect.selectedIndex];
+      document.getElementById("doctorId").value = selectedOption.getAttribute("data-doc-id");
+      document.getElementById("doctorNameDisplay").value = selectedOption.getAttribute("data-doc-name");
+    }
+
+    // Calculate appointment timing starting at 09:00 AM (15 minutes per token)
+    function getTokenTiming(tokenNumber) {
+      const startMinutes = 9 * 60 + (tokenNumber - 1) * 15;
+      const hours24 = Math.floor(startMinutes / 60);
+      const mins = startMinutes % 60;
+      const period = hours24 >= 12 ? "PM" : "AM";
+      const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+      return `${String(hours12).padStart(2, "0")}:${String(mins).padStart(2, "0")} ${period}`;
+    }
+
+    // Set default date to today
+    document.getElementById("appointmentDate").valueAsDate = new Date();
+
+    document.getElementById("bookTokenForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+
+      const patientId = localStorage.getItem("patientId") || "1";
+      const doctorId = document.getElementById("doctorId").value;
+      const date = document.getElementById("appointmentDate").value;
+
+      const params = new URLSearchParams();
+      params.append("patientId", patientId);
+      params.append("doctorId", doctorId);
+      params.append("date", date);
+
+      try {
+        const res = await fetch(API_BASE + "/book-token", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: params.toString()
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          const timing = getTokenTiming(data.tokenNumber);
+          alert(
+            "Token #" + data.tokenNumber + " Booked Successfully!\n" +
+            "Doctor: " + document.getElementById("doctorNameDisplay").value + "\n" +
+            "Date: " + date + "\n" +
+            "Appointment Timing: " + timing
+          );
+          window.location.href = "patient.html";
+        } else {
+          alert("Failed to book token. Please try again.");
+        }
+      } catch (err) {
+        alert("Cannot connect to Java backend on port 8080.");
+      }
+    });
+  </script>
+</body>
+</html>

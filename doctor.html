@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Doctor Portal</title>
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+
+  <div class="navbar">
+    <h1>Hospital Token System</h1>
+    <a href="index.html">Home</a>
+  </div>
+
+  <!-- Doctor Login Section -->
+  <div id="doctorLoginSection" class="card">
+    <h2>Doctor Login</h2>
+    <p class="subtitle">Select your profile to manage your patient queue</p>
+
+    <form id="doctorLoginForm">
+      <div class="form-group">
+        <label>Select Doctor</label>
+        <select id="doctorSelect" required>
+          <option value="1" data-name="Dr. Shravya">Dr. Shravya (Cardiology)</option>
+          <option value="2" data-name="Dr. Sinchana">Dr. Sinchana (Neurology)</option>
+          <option value="3" data-name="Dr. Prathiksha">Dr. Prathiksha(Orthopedics)</option>
+          <option value="4" data-name="Dr. Anjali">Dr. Anjali(General Medicine)</option>
+          <option value="5" data-name="Dr. Amulya">Dr. Amulya(Pediatrics)</option>
+          
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="doctorPassword" placeholder="Enter doctor password (e.g. 1234)" required>
+      </div>
+
+      <button type="submit" class="btn">Access Queue</button>
+    </form>
+  </div>
+
+  <!-- Doctor Queue Dashboard -->
+  <div id="doctorDashboard" class="card card-wide" style="display: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <div>
+        <h2 id="doctorHeader" style="margin: 0;">Doctor - Patient Queue</h2>
+        <p id="nowServingText" class="subtitle" style="margin: 4px 0 0 0; font-weight: bold; color: #0284c7;">
+          Now Consulting: None
+        </p>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button type="button" class="btn" onclick="callNextPatient()" style="background: #16a34a;">
+          Call Next Patient &rarr;
+        </button>
+        <button type="button" class="btn" onclick="loadDoctorQueue()" style="background: #64748b;">
+          Refresh
+        </button>
+        <button type="button" class="btn-logout" onclick="logoutDoctor()">Logout</button>
+      </div>
+    </div>
+
+    <div style="margin-top: 25px; color: #0f172a;">
+      <h3>My Patient Queue</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Token #</th>
+            <th>Patient</th>
+            <th>Appointment Date</th>
+            <th>Timing</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="doctorQueueBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:8080/api";
+    let currentDoctorId = localStorage.getItem("doctorId") || "";
+    let currentDoctorName = localStorage.getItem("doctorName") || "";
+    let currentQueue = [];
+
+    function getTokenTiming(tokenNumber) {
+      const startMinutes = 9 * 60 + (tokenNumber - 1) * 15;
+      const hours24 = Math.floor(startMinutes / 60);
+      const mins = startMinutes % 60;
+      const period = hours24 >= 12 ? "PM" : "AM";
+      const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+      return `${String(hours12).padStart(2, "0")}:${String(mins).padStart(2, "0")} ${period}`;
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (currentDoctorId && currentDoctorName) {
+        showDoctorDashboard();
+      }
+    });
+
+    document.getElementById("doctorLoginForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const select = document.getElementById("doctorSelect");
+      currentDoctorId = select.value;
+      currentDoctorName = select.options[select.selectedIndex].getAttribute("data-name");
+
+      localStorage.setItem("doctorId", currentDoctorId);
+      localStorage.setItem("doctorName", currentDoctorName);
+      showDoctorDashboard();
+    });
+
+    function showDoctorDashboard() {
+      document.getElementById("doctorLoginSection").style.display = "none";
+      document.getElementById("doctorDashboard").style.display = "block";
+      document.getElementById("doctorHeader").textContent = currentDoctorName + " - Patient Queue";
+      loadDoctorQueue();
+    }
+
+    async function loadDoctorQueue() {
+      try {
+        const [tokenRes, patientRes] = await Promise.all([
+          fetch(API_BASE + "/tokens"),
+          fetch(API_BASE + "/patients")
+        ]);
+        const tokens = await tokenRes.json();
+        const patients = await patientRes.json();
+
+        const patientMap = {};
+        patients.forEach(p => { patientMap[p.patientId] = p.name; });
+
+        // Filter for this doctor and sort oldest/lowest token first
+        currentQueue = tokens
+          .filter(t => String(t.doctorId) === String(currentDoctorId))
+          .sort((a, b) => a.tokenId - b.tokenId);
+
+        const activeToken = currentQueue.find(t => t.status === "IN CONSULTATION");
+        document.getElementById("nowServingText").textContent = activeToken
+          ? `Now Consulting: Token #${activeToken.tokenNumber} (${patientMap[activeToken.patientId] || "Patient #" + activeToken.patientId})`
+          : "Now Consulting: None";
+
+        const tbody = document.getElementById("doctorQueueBody");
+        if (currentQueue.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6">No patients in your queue yet.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = currentQueue.map(t => {
+          const patientLabel = patientMap[t.patientId]
+            ? `${patientMap[t.patientId]} (ID: ${t.patientId})`
+            : `Patient #${t.patientId}`;
+
+          let statusColor = "#d97706"; // WAITING (amber)
+          if (t.status === "IN CONSULTATION") statusColor = "#0284c7"; // blue
+          if (t.status === "COMPLETED") statusColor = "#16a34a"; // green
+
+          let actionHtml = "";
+          if (t.status === "WAITING") {
+            actionHtml = `
+              <button type="button" onclick="updateTokenStatus(${t.tokenId}, 'IN CONSULTATION')"
+                style="background:#0284c7; color:white; border:none; padding:6px 10px; border-radius:6px; cursor:pointer; margin-right:5px;">
+                Consult
+              </button>
+              <button type="button" onclick="updateTokenStatus(${t.tokenId}, 'COMPLETED')"
+                style="background:#16a34a; color:white; border:none; padding:6px 10px; border-radius:6px; cursor:pointer;">
+                Complete
+              </button>
+            `;
+          } else if (t.status === "IN CONSULTATION") {
+            actionHtml = `
+              <button type="button" onclick="updateTokenStatus(${t.tokenId}, 'COMPLETED')"
+                style="background:#16a34a; color:white; border:none; padding:6px 10px; border-radius:6px; cursor:pointer;">
+                Complete
+              </button>
+            `;
+          } else {
+            actionHtml = `<span style="color:#16a34a; font-weight:bold;">Completed &#10003;</span>`;
+          }
+
+          return `
+            <tr>
+              <td><strong>#${t.tokenNumber}</strong></td>
+              <td>${patientLabel}</td>
+              <td>${t.date || "-"}</td>
+              <td><strong>${getTokenTiming(t.tokenNumber)}</strong></td>
+              <td><span style="color:${statusColor}; font-weight:bold;">${t.status}</span></td>
+              <td>${actionHtml}</td>
+            </tr>
+          `;
+        }).join("");
+      } catch (err) {
+        document.getElementById("doctorQueueBody").innerHTML =
+          '<tr><td colspan="6">Unable to connect to backend on port 8080.</td></tr>';
+      }
+    }
+
+    async function updateTokenStatus(tokenId, newStatus) {
+      const params = new URLSearchParams();
+      params.append("tokenId", tokenId);
+      params.append("status", newStatus);
+
+      try {
+        const res = await fetch(API_BASE + "/update-token", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: params.toString()
+        });
+        const data = await res.json();
+        if (data.success) {
+          loadDoctorQueue();
+        } else {
+          alert("Failed to update token status.");
+        }
+      } catch (err) {
+        alert("Cannot connect to Java backend on port 8080.");
+      }
+    }
+
+    async function callNextPatient() {
+      // 1. Complete whoever is currently in consultation
+      const current = currentQueue.find(t => t.status === "IN CONSULTATION");
+      if (current) {
+        await updateTokenStatus(current.tokenId, "COMPLETED");
+      }
+
+      // 2. Move the next WAITING patient into consultation
+      const next = currentQueue.find(t => t.status === "WAITING");
+      if (next) {
+        await updateTokenStatus(next.tokenId, "IN CONSULTATION");
+      } else {
+        alert("No more waiting patients in the queue!");
+        loadDoctorQueue();
+      }
+    }
+
+    function logoutDoctor() {
+      localStorage.removeItem("doctorId");
+      localStorage.removeItem("doctorName");
+      location.reload();
+    }
+  </script>
+</body>
+</html>

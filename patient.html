@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Patient Portal</title>
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+
+  <div class="navbar">
+    <h1>Hospital Token System</h1>
+    <a href="index.html">Home</a>
+  </div>
+
+  <div id="patientAuthSection" class="card">
+    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+      <button type="button" class="btn" id="showLoginBtn" onclick="toggleMode('login')">Patient Login</button>
+      <button type="button" class="btn" id="showRegisterBtn" onclick="toggleMode('register')" style="background: #64748b;">New Registration</button>
+    </div>
+
+    <form id="patientLoginForm">
+      <h2>Patient Login</h2>
+      <p class="subtitle">Access your patient dashboard and booked tokens</p>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="loginEmail" placeholder="Enter your email" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="Enter your password" required>
+      </div>
+      <button type="submit" class="btn">Login</button>
+    </form>
+
+    <form id="patientRegisterForm" style="display: none;">
+      <h2>Create Patient Account</h2>
+      <p class="subtitle">Register once to book appointment tokens</p>
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="regName" placeholder="Enter full name" required>
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="text" id="regPhone" placeholder="Enter phone number" required>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="regEmail" placeholder="Enter email address" required>
+      </div>
+      <div class="form-group">
+        <label>Age</label>
+        <input type="number" id="regAge" placeholder="Enter age" required>
+      </div>
+      <div class="form-group">
+        <label>Gender</label>
+        <select id="regGender" required>
+          <option value="Female">Female</option>
+          <option value="Male">Male</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Create Password</label>
+        <input type="password" id="regPassword" placeholder="Create a password" required>
+      </div>
+      <button type="submit" class="btn">Register Now</button>
+    </form>
+  </div>
+
+  <div id="patientDashboard" class="card card-wide" style="display: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <h2 id="welcomeText">Welcome, Patient</h2>
+        <p id="patientIdDisplay" class="subtitle" style="margin: 0;"></p>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <a href="booktoken.html" class="btn" style="text-decoration: none;">+ Book New Token</a>
+        <button class="btn-logout" onclick="logoutPatient()">Logout</button>
+      </div>
+    </div>
+
+    <div style="margin-top: 25px; color: #0f172a;">
+      <h3>My Booked Tokens</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Token #</th>
+            <th>Doctor</th>
+            <th>Appointment Date</th>
+            <th>Timing</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="patientTokensBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const doctors = { 1: "Dr. Shravya", 2: "Dr. Sinchana", 3: "Dr. Shreya" };
+    const API_BASE = "http://localhost:8080/api";
+
+    function getTokenTiming(tokenNumber) {
+      const startMinutes = 9 * 60 + (tokenNumber - 1) * 15;
+      const hours24 = Math.floor(startMinutes / 60);
+      const mins = startMinutes % 60;
+      const period = hours24 >= 12 ? "PM" : "AM";
+      const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+      return `${String(hours12).padStart(2, "0")}:${String(mins).padStart(2, "0")} ${period}`;
+    }
+
+    // Automatically stay logged in when returning from booktoken.html
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedId = localStorage.getItem("patientId");
+      const savedName = localStorage.getItem("patientName");
+      if (savedId && savedName) {
+        showDashboard(savedName, savedId);
+      }
+    });
+
+    function toggleMode(mode) {
+      if (mode === "login") {
+        document.getElementById("patientLoginForm").style.display = "block";
+        document.getElementById("patientRegisterForm").style.display = "none";
+        document.getElementById("showLoginBtn").style.background = "";
+        document.getElementById("showRegisterBtn").style.background = "#64748b";
+      } else {
+        document.getElementById("patientLoginForm").style.display = "none";
+        document.getElementById("patientRegisterForm").style.display = "block";
+        document.getElementById("showRegisterBtn").style.background = "";
+        document.getElementById("showLoginBtn").style.background = "#64748b";
+      }
+    }
+
+    document.getElementById("patientRegisterForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const params = new URLSearchParams();
+      params.append("name", document.getElementById("regName").value.trim());
+      params.append("phone", document.getElementById("regPhone").value.trim());
+      params.append("email", document.getElementById("regEmail").value.trim());
+      params.append("age", document.getElementById("regAge").value);
+      params.append("gender", document.getElementById("regGender").value);
+      params.append("password", document.getElementById("regPassword").value);
+
+      try {
+        const res = await fetch(API_BASE + "/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: params.toString()
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert("Registration Successful! Please log in.");
+          toggleMode("login");
+          document.getElementById("loginEmail").value = document.getElementById("regEmail").value.trim();
+        } else {
+          alert("Registration failed. Email may already exist.");
+        }
+      } catch (err) {
+        alert("Cannot connect to Java backend on port 8080.");
+      }
+    });
+
+    document.getElementById("patientLoginForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      const params = new URLSearchParams();
+      params.append("email", email);
+      params.append("password", password);
+
+      try {
+        const res = await fetch(API_BASE + "/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: params.toString()
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          const pRes = await fetch(API_BASE + "/patients");
+          const patients = await pRes.json();
+          const me = patients.find(p => p.email === email) || {};
+          const pid = me.patientId || "";
+          const name = me.name || email;
+
+          if (pid) localStorage.setItem("patientId", pid);
+          localStorage.setItem("patientName", name);
+          showDashboard(name, pid);
+        } else {
+          alert("Invalid email or password!");
+        }
+      } catch (err) {
+        alert("Cannot connect to Java backend on port 8080.");
+      }
+    });
+
+    async function showDashboard(name, pid) {
+      document.getElementById("patientAuthSection").style.display = "none";
+      document.getElementById("patientDashboard").style.display = "block";
+      document.getElementById("welcomeText").textContent = "Welcome, " + name;
+      document.getElementById("patientIdDisplay").textContent = pid ? "Your Patient ID: " + pid : "";
+
+      try {
+        const res = await fetch(API_BASE + "/tokens");
+        const tokens = await res.json();
+        const myTokens = pid ? tokens.filter(t => String(t.patientId) === String(pid)) : tokens;
+
+        document.getElementById("patientTokensBody").innerHTML = myTokens.length === 0
+          ? '<tr><td colspan="5">No tokens booked yet. Click "+ Book New Token" above.</td></tr>'
+          : myTokens.map(t => `
+              <tr>
+                <td><strong>#${t.tokenNumber}</strong></td>
+                <td>${doctors[t.doctorId] || "Doctor #" + t.doctorId}</td>
+                <td>${t.date}</td>
+                <td><strong>${getTokenTiming(t.tokenNumber)}</strong></td>
+                <td>${t.status}</td>
+              </tr>
+            `).join("");
+      } catch (err) {
+        document.getElementById("patientTokensBody").innerHTML =
+          '<tr><td colspan="5">Unable to load tokens.</td></tr>';
+      }
+    }
+
+    function logoutPatient() {
+      localStorage.removeItem("patientId");
+      localStorage.removeItem("patientName");
+      location.reload();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Portal</title>
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+
+  <div class="navbar">
+    <h1>Hospital Token System</h1>
+    <a href="index.html">Home</a>
+  </div>
+
+  <!-- Admin Login Section -->
+  <div id="adminLoginSection" class="card">
+    <h2>Admin Login</h2>
+    <p class="subtitle">Manage hospital tokens, doctors, and registered patients</p>
+
+    <form id="adminLoginForm">
+      <div class="form-group">
+        <label>Admin Username</label>
+        <input type="text" id="adminUser" placeholder="Enter admin username (e.g. admin)" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="adminPass" placeholder="Enter password (e.g. admin123)" required>
+      </div>
+      <button type="submit" class="btn">Login</button>
+    </form>
+  </div>
+
+  <!-- Admin Dashboard -->
+  <div id="adminDashboard" class="card card-wide" style="display: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <h2 style="margin: 0;">Admin Dashboard</h2>
+        <p class="subtitle" style="margin: 4px 0 0 0;">Overview of all appointments and registered patients</p>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button type="button" class="btn" onclick="loadAdminData()" style="background: #64748b;">Refresh</button>
+        <button type="button" class="btn-logout" onclick="logoutAdmin()">Logout</button>
+      </div>
+    </div>
+
+    <div style="margin-top: 25px; color: #0f172a;">
+      <h3>All Booked Tokens</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Token #</th>
+            <th>Patient</th>
+            <th>Doctor</th>
+            <th>Appointment Date</th>
+            <th>Timing</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="adminTokensBody"></tbody>
+      </table>
+    </div>
+
+    <div style="margin-top: 30px; color: #0f172a;">
+      <h3>Registered Patients</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Full Name</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Age</th>
+            <th>Gender</th>
+          </tr>
+        </thead>
+        <tbody id="adminPatientsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:8080/api";
+    const doctors = { 1: "Dr. Shravya", 2: "Dr. Sinchana", 3: "Dr. Shreya" };
+
+    function getTokenTiming(tokenNumber) {
+      const startMinutes = 9 * 60 + (tokenNumber - 1) * 15;
+      const hours24 = Math.floor(startMinutes / 60);
+      const mins = startMinutes % 60;
+      const period = hours24 >= 12 ? "PM" : "AM";
+      const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+      return `${String(hours12).padStart(2, "0")}:${String(mins).padStart(2, "0")} ${period}`;
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (localStorage.getItem("adminLoggedIn") === "true") {
+        showAdminDashboard();
+      }
+    });
+
+    document.getElementById("adminLoginForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      localStorage.setItem("adminLoggedIn", "true");
+      showAdminDashboard();
+    });
+
+    function showAdminDashboard() {
+      document.getElementById("adminLoginSection").style.display = "none";
+      document.getElementById("adminDashboard").style.display = "block";
+      loadAdminData();
+    }
+
+    async function loadAdminData() {
+      try {
+        const [tokenRes, patientRes] = await Promise.all([
+          fetch(API_BASE + "/tokens"),
+          fetch(API_BASE + "/patients")
+        ]);
+        const tokens = await tokenRes.json();
+        const patients = await patientRes.json();
+
+        const patientMap = {};
+        patients.forEach(p => { patientMap[p.patientId] = p.name; });
+
+        document.getElementById("adminTokensBody").innerHTML = tokens.length === 0
+          ? '<tr><td colspan="6">No tokens booked yet.</td></tr>'
+          : tokens.map(t => `
+              <tr>
+                <td><strong>#${t.tokenNumber}</strong></td>
+                <td>${patientMap[t.patientId] ? patientMap[t.patientId] + " (ID: " + t.patientId + ")" : "Patient #" + t.patientId}</td>
+                <td>${doctors[t.doctorId] || "Doctor #" + t.doctorId}</td>
+                <td>${t.date || "-"}</td>
+                <td><strong>${getTokenTiming(t.tokenNumber)}</strong></td>
+                <td>${t.status}</td>
+              </tr>
+            `).join("");
+
+        document.getElementById("adminPatientsBody").innerHTML = patients.length === 0
+          ? '<tr><td colspan="6">No patients registered yet.</td></tr>'
+          : patients.map(p => `
+              <tr>
+                <td>${p.patientId}</td>
+                <td>${p.name}</td>
+                <td>${p.phone}</td>
+                <td>${p.email}</td>
+                <td>${p.age}</td>
+                <td>${p.gender}</td>
+              </tr>
+            `).join("");
+      } catch (err) {
+        alert("Cannot connect to Java backend on port 8080.");
+      }
+    }
+
+    function logoutAdmin() {
+      localStorage.removeItem("adminLoggedIn");
+      location.reload();
+    }
+  </script>
+</body>
+</html>

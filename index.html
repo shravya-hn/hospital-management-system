@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Token System</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        html { scroll-behavior: smooth; }
+        .hero {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            text-align: center !important;
+        }
+        .hero h1 { margin-bottom: 12px; }
+        .hero p { margin-bottom: 22px; max-width: 600px; }
+        .hero-buttons { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+        .info-section { padding: 55px 20px; text-align: center; max-width: 1280px; margin: auto; }
+        .info-section h2 { font-size: 2rem; color: #0284c7; margin-bottom: 28px; }
+
+        .portal-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 22px;
+            max-width: 920px;
+            margin: auto;
+        }
+        .grid-cards {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 18px;
+        }
+        @media (max-width: 950px) {
+            .portal-grid, .grid-cards { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+        }
+
+        .info-card {
+            background: #ffffff; padding: 24px 16px; border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08); transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .info-card:hover { transform: translateY(-5px); box-shadow: 0 12px 28px rgba(2, 132, 199, 0.16); }
+        .info-card h3 { margin-bottom: 8px; color: #0f172a; font-size: 1.1rem; }
+        .info-card p { color: #64748b; font-size: 0.9rem; }
+
+        .dept-icon {
+            width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 14px;
+            display: flex; align-items: center; justify-content: center; font-size: 2.5rem;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15);
+        }
+        .emoji-badge {
+            position: relative; width: 88px; height: 88px; margin: 0 auto 14px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 2.8rem; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15);
+        }
+        .emoji-badge span {
+            position: absolute; bottom: -2px; right: -4px; background: #ffffff;
+            border-radius: 50%; width: 32px; height: 32px; display: flex;
+            align-items: center; justify-content: center; font-size: 1.15rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        footer {
+            width: 100%; background: #0f172a; color: #f8fafc;
+            text-align: center; padding: 38px 20px; margin-top: 40px;
+        }
+        footer h3 { margin-bottom: 10px; font-size: 1.3rem; }
+        footer p { margin: 6px 0; color: #cbd5e1; font-size: 0.95rem; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <span style="font-size:1.8rem; margin-right:8px;">🏥</span>
+            <h2>Hospital Token System</h2>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="#home">Home</a></li>
+                <li><a href="#departments">Departments</a></li>
+                <li><a href="#doctors">Doctors</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <section id="home" class="hero">
+        <h1>Welcome to Hospital Token System</h1>
+        <p>Book your appointment token online, avoid long queues, and consult your doctor quickly.</p>
+        <div class="hero-buttons">
+            <a href="booktoken.html" class="btn">Book Token</a>
+            <a href="patient.html" class="btn">Register</a>
+        </div>
+    </section>
+
+    <section class="info-section">
+        <h2>Select Portal</h2>
+        <div class="portal-grid">
+            <div class="info-card">
+                <div class="dept-icon" style="background:#e0f2fe;">👤</div>
+                <h3>Patient Login</h3>
+                <p>Book appointments and manage your tokens.</p><br>
+                <a href="patient.html" class="btn">Login</a>
+            </div>
+            <div class="info-card">
+                <div class="dept-icon" style="background:#ccfbf1;">🩺</div>
+                <h3>Doctor Login</h3>
+                <p>View patient queue and token details.</p><br>
+                <a href="doctor.html" class="btn">Login</a>
+            </div>
+            <div class="info-card">
+                <div class="dept-icon" style="background:#fef3c7;">🛡️</div>
+                <h3>Admin Login</h3>
+                <p>Manage doctors, patients and tokens.</p><br>
+                <a href="admin.html" class="btn">Login</a>
+            </div>
+        </div>
+    </section>
+
+    <section id="departments" class="info-section">
+        <h2>Our Departments</h2>
+        <div class="grid-cards">
+            <div class="info-card">
+                <div class="dept-icon" style="background:#fee2e2;">❤️</div>
+                <h3>Cardiology</h3>
+                <p>Heart &amp; cardiovascular care specialists.</p>
+            </div>
+            <div class="info-card">
+                <div class="dept-icon" style="background:#ede9fe;">🧠</div>
+                <h3>Neurology</h3>
+                <p>Brain, spine &amp; nervous system treatments.</p>
+            </div>
+            <div class="info-card">
+                <div class="dept-icon" style="background:#e0f2fe;">🦴</div>
+                <h3>Orthopedics</h3>
+                <p>Bone, joint &amp; sports injury care.</p>
+            </div>
+            <div class="info-card">
+                <div class="dept-icon" style="background:#fef3c7;">👶</div>
+                <h3>Pediatrics</h3>
+                <p>Dedicated healthcare for infants and children.</p>
+            </div>
+            <div class="info-card">
+                <div class="dept-icon" style="background:#ccfbf1;">🩺</div>
+                <h3>General Medicine</h3>
+                <p>Primary consultations and health checkups.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="doctors" class="info-section">
+        <h2>Our Doctors</h2>
+        <div class="grid-cards">
+            <div class="info-card">
+                <div class="emoji-badge" style="background:#e0f2fe;">👩‍⚕️<span>❤️</span></div>
+                <h3>Dr. Shravya</h3>
+                <p>Cardiology Specialist</p>
+                <small style="color:#0284c7; font-weight:600;">Doctor ID: 1</small>
+            </div>
+            <div class="info-card">
+                <div class="emoji-badge" style="background:#ede9fe;">👩‍⚕️<span>🧠</span></div>
+                <h3>Dr. Sinchana</h3>
+                <p>Neurology Specialist</p>
+                <small style="color:#7c3aed; font-weight:600;">Doctor ID: 2</small>
+            </div>
+            <div class="info-card">
+                <div class="emoji-badge" style="background:#e0f2fe;">👩‍⚕️<span>🦴</span></div>
+                <h3>Dr. Prathiksha</h3>
+                <p>Orthopedics Specialist</p>
+                <small style="color:#0284c7; font-weight:600;">Doctor ID: 3</small>
+            </div>
+            <div class="info-card">
+                <div class="emoji-badge" style="background:#ccfbf1;">👩‍⚕️<span>🩺</span></div>
+                <h3>Dr. Anjali</h3>
+                <p>General Medicine Specialist</p>
+                <small style="color:#0d9488; font-weight:600;">Doctor ID: 4</small>
+            </div>
+            <div class="info-card">
+                <div class="emoji-badge" style="background:#fef3c7;">👩‍⚕️<span>👶</span></div>
+                <h3>Dr. Amulya</h3>
+                <p>Pediatrics Specialist</p>
+                <small style="color:#d97706; font-weight:600;">Doctor ID: 5</small>
+            </div>
+        </div>
+    </section>
+
+    <footer id="contact">
+        <h3>🏥 Hospital Token System</h3>
+        <p>📍 Main Hospital Road, Healthcare Campus</p>
+        <p>📞 Emergency &amp; Helpdesk: +91 98765 43210</p>
+        <p>✉️ support@hospitaltokensystem.com</p>
+    </footer>
+
+</body>
+</html>
