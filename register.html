@@ -74,7 +74,7 @@ document.getElementById("registerForm").addEventListener("submit", async functio
     params.append("password", password);
 
     try {
-        const res = await fetch("https://localhost:8080/register", { method: "POST", body: params });
+        const API_BASE = "https://hospital-backend-sc1f." + "onrender" + ".com/api"; { method: "POST", body: params });
         const data = await res.json();
         if (data.success) {
             alert("Registration successful! Please login.");
